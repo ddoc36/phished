@@ -59,7 +59,7 @@ Keep the database on a persistent disk.
 ### Tests
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements.txt
 pytest
 ```
 
