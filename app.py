@@ -2,8 +2,9 @@
 
 Avvio:  python app.py   ->  http://localhost:5000
 
-Gli scenari sono tutti generati al momento (nessuno è fisso). I progressi sono salvati
-in un database SQLite e legati a un codice di salvataggio (vedi phishlib/store.py).
+Il gioco pesca da un catalogo di 1000 casi unici (phishlib/case_catalog_1000.json), uguali in italiano
+e in inglese e scritti con il nome del giocatore. I progressi sono salvati in un database
+SQLite e legati a un codice di salvataggio (vedi phishlib/progress_storage.py).
 """
 import math
 import os
@@ -12,13 +13,13 @@ from datetime import date
 
 from flask import Flask, Response, g, jsonify, render_template, request, send_from_directory
 
-from phishlib import game, i18n
-from phishlib.content_lessons import LESSONS, lesson_public, lessons_overview, get_lesson
-from phishlib.content_links import link_public, get_link
-from phishlib.content_scenarios import RECIPIENT, personalize, player_recipient
-from phishlib.content_stories import STORIES, node_public, stories_overview
-from phishlib.generator import CHANNEL_CODE
-from phishlib.store import Store, format_code, new_code, normalize_code
+from phishlib import case_catalog as catalog, game_rules as game, languages as i18n
+from phishlib.academy_lessons_it import LESSONS, lesson_public, lessons_overview, get_lesson
+from phishlib.link_lab_challenges_it import link_public, get_link
+from phishlib.scenario_building_blocks import RECIPIENT, personalize, player_recipient
+from phishlib.branching_stories_it import STORIES, node_public, stories_overview
+from phishlib.scenario_generator_it import CHANNEL_CODE
+from phishlib.progress_storage import Store, format_code, new_code, normalize_code
 
 app = Flask(__name__)
 app.config["JSON_AS_ASCII"] = False
@@ -116,6 +117,7 @@ def public(s):
         "sender_name": s["sender_name"], "sender_addr": s["sender_addr"],
         "subject": s.get("subject", ""), "time": s["time"], "body": s["body"],
         "has_links": bool(s["links"]),
+        "no": catalog.number(s["id"]), "total": catalog.TOTAL,
         "recipient": s.get("recipient", RECIPIENT),
     }
     if s["channel"] == "email":
@@ -147,26 +149,29 @@ def preview(s):
 
 def summary(s):
     return {"id": s["id"], "channel": s["channel"], "difficulty": s["difficulty"], "sender_name": s["sender_name"],
-            "subject": s.get("subject", ""), "time": s["time"], "preview": preview(s)}
+            "subject": s.get("subject", ""), "time": s["time"], "preview": preview(s), "no": catalog.number(s["id"])}
 
 
 def rank_payload(p):
-    return {"xp": p["xp"], **game.rank_info(p["xp"], lang())}
+    return {"xp": p["xp"], "player": p["player"], **game.rank_info(p["xp"], lang())}
 
 
 CHANNEL_WEIGHTS = [("email", 40), ("sms", 20), ("whatsapp", 15), ("call", 13), ("qr", 12)]
 
 
-def new_generated(difficulty="Mixed", channel="all"):
-    """Crea al momento un caso nuovo: seed casuale, canale e livello a scelta."""
-    diff = difficulty if difficulty in ("Rookie", "Analyst", "Expert") else random.choice(["Rookie", "Analyst", "Expert"])
+def pick_channel(channel):
     if channel in CHANNEL_CODE:
-        ch = channel
-    elif channel == "multi":
-        ch = random.choice(["sms", "whatsapp", "call", "qr"])
-    else:
-        ch = random.choices([c for c, _ in CHANNEL_WEIGHTS], [w for _, w in CHANNEL_WEIGHTS])[0]
-    return content().generator.generate(random.randint(1000, 999_999_999), diff, random.random() < 0.6, ch, player_who())
+        return channel
+    if channel == "multi":
+        return random.choice(["sms", "whatsapp", "call", "qr"])
+    return random.choices([c for c, _ in CHANNEL_WEIGHTS], [w for _, w in CHANNEL_WEIGHTS])[0]
+
+
+def new_generated(difficulty="Mixed", channel="all"):
+    """Prende dal catalogo un caso che il giocatore non ha ancora visto (canale e livello a scelta)."""
+    diff = difficulty if difficulty in ("Rookie", "Analyst", "Expert") else None
+    case = catalog.choose(random, diff, pick_channel(channel), seen=profile()["seen"])
+    return resolve(case["id"])
 
 
 # ------------------------------------------------------------------- pagine
@@ -181,9 +186,10 @@ def index():
     return page()
 
 
-@app.get("/sw.js")
+@app.get("/service-worker.js")
+@app.get("/sw.js")  # vecchio indirizzo: così anche le app già installate si aggiornano
 def service_worker():
-    resp = send_from_directory(app.static_folder, "sw.js", mimetype="application/javascript")
+    resp = send_from_directory(app.static_folder, "service-worker.js", mimetype="application/javascript")
     resp.headers["Cache-Control"] = "no-cache"
     return resp
 
@@ -212,7 +218,8 @@ def api_meta():
         "lessons": len(LESSONS), "stories": len(STORIES), "links": len(content().links), "terms": len(content().glossary["terms"]),
         "profile": rank_payload(p), "daily_done": p["daily_last"] == date.today().isoformat(),
         "daily_streak": p["daily_streak"], "tutorial": p["tutorial"], "lang": lang(),
-        "player": p["player"], "name_asked": p["name_asked"],
+        "player": p["player"], "name_asked": p["name_asked"], "seen": len(p["seen"]), "catalog_total": catalog.TOTAL,
+        "mistakes": len(p["mistakes"]),
     })
 
 
@@ -230,7 +237,8 @@ def api_profile():
         "lessons_done": len(p["lessons"]), "lessons_total": len(LESSONS),
         "stories": p["stories"], "stories_total": len(STORIES),
         "links_done": p["links_done"], "links_correct": p["links_correct"],
-        "daily_streak": p["daily_streak"], "player": p["player"], "badges": badges, "ranks": [{"min": a, "name": game.rank_name(i, lang()), "icon": game.RANK_ICONS[i]} for i, (a, _b) in enumerate(game.RANKS)],
+        "daily_streak": p["daily_streak"], "player": p["player"], "badges": badges,
+        "seen": len(p["seen"]), "catalog_total": catalog.TOTAL, "mistakes": len(p["mistakes"]), "ranks": [{"min": a, "name": game.rank_name(i, lang()), "icon": game.RANK_ICONS[i]} for i, (a, _b) in enumerate(game.RANKS)],
     })
 
 
@@ -307,6 +315,13 @@ def api_save_import():
 # ---- Casi
 @app.get("/api/next")
 def api_next():
+    if request.args.get("review") == "1":  # "Ripassa i tuoi errori": solo i casi sbagliati
+        wrong = set(profile()["mistakes"])
+        case = catalog.choose(random, exclude={c["id"] for c in catalog.CASES if c["no"] not in wrong},
+                              seen=(), recent=request.args.get("last", ""))
+        if not case:
+            return err("no_mistakes", 404)
+        return jsonify(public(resolve(case["id"])))
     return jsonify(public(new_generated(request.args.get("difficulty", "Mixed"), request.args.get("channel", "all"))))
 
 
@@ -319,17 +334,26 @@ def api_shift():
         plan = [("email", "Rookie"), ("sms", "Rookie"), ("whatsapp", "Analyst"), ("call", "Analyst"), ("email", "Expert")]
         flags = [True, True, True, False, False]
         rng.shuffle(flags)
-        gen = content().generator.generate
-        items = [summary(gen(seed * 10 + i, d, flags[i], ch, player_who())) for i, (ch, d) in enumerate(plan)]
-        return jsonify({"daily": True, "items": items})
+        picked = []
+        for (ch, d), ph in zip(plan, flags):  # la stessa scelta per tutti: niente "già visti" qui
+            picked.append(catalog.choose(rng, d, ch, ph, exclude=set(picked))["id"])
+        p = profile()
+        game.start_shift(p, picked, True)
+        save(p)
+        return jsonify({"daily": True, "items": [summary(resolve(i)) for i in picked]})
     n = max(4, min(8, int(request.args.get("n", 6))))
     difficulty = request.args.get("difficulty", "Mixed")
+    diff = difficulty if difficulty in ("Rookie", "Analyst", "Expert") else None
     flags = [True] * round(n * 0.6) + [False] * (n - round(n * 0.6))
     random.shuffle(flags)
-    items = []
+    picked = []
     for ph in flags:
-        diff = difficulty if difficulty in ("Rookie", "Analyst", "Expert") else random.choice(["Rookie", "Analyst", "Expert"])
-        items.append(summary(content().generator.generate(random.randint(1000, 999_999_999), diff, ph, "email", player_who())))
+        case = catalog.choose(random, diff, "email", ph, seen=profile()["seen"], exclude={c["id"] for c in picked})
+        picked.append(case)
+    items = [summary(resolve(c["id"])) for c in picked]
+    p = profile()
+    game.start_shift(p, [c["id"] for c in picked], False)
+    save(p)
     return jsonify({"daily": False, "items": items})
 
 
@@ -364,7 +388,7 @@ def api_hint(sid):
     if not s:
         return err("scenario_not_found", 404)
     if s["channel"] == "email":
-        key = "attachment" if s.get("attachment") else ("email_phish" if s["is_phishing"] else "email_legit")
+        key = "attachment" if s.get("attachment") else "email"
     elif s["channel"] in ("whatsapp", "sms"):
         key = "chat"
     else:
@@ -398,6 +422,8 @@ def api_answer():
         })
 
     result = game.score_answer(p, s, says_phish, data.get("mode", "training"), bool(data.get("hinted")))
+    game.mark_seen(p, catalog.number(s["id"]), result["correct"])
+    game.record_shift_answer(p, s["id"], result["correct"])
     new = badges_new(p)
     save(p)
     return jsonify({
@@ -408,15 +434,14 @@ def api_answer():
 
 @app.post("/api/shift/finish")
 def api_shift_finish():
-    data = request.get_json(silent=True) or {}
+    """Chiude il turno. Il conteggio dei verdetti giusti lo fa il server, dalle risposte che ha registrato."""
     p = profile()
-    correct = max(0, min(int(data.get("correct", 0)), 8))
-    total = max(1, min(int(data.get("total", 1)), 8))
-    out = {"bonus": 0}
-    if data.get("daily"):
-        out = game.finish_daily(p, correct, total)
-    elif correct == total:
-        out = {"bonus": 60}
+    correct, answered, total, daily = game.shift_score(p)
+    out = {"bonus": 0, "correct": correct, "answered": answered, "total": total}
+    if daily and answered:
+        out.update(game.finish_daily(p, correct, total))
+    elif total and correct == total:
+        out["bonus"] = 60
         p["xp"] += 60
     new = badges_new(p)
     save(p)
