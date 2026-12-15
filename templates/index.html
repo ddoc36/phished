@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="{{ lang }}" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Phished!</title>
+  <meta name="description" content="{{ t('Impara a riconoscere il phishing giocando: simulatore di casella email, SMS, chiamate e QR code, storie a bivi, accademia e glossario.') }}">
+  <meta name="theme-color" content="#12102b">
+  <link rel="manifest" href="{{ url_for('manifest') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon.svg') }}">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/nunito-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="app">
+    <aside class="side" id="side" aria-label="{{ t('Menu principale') }}">
+      <a class="brand" href="#/home" aria-label="{{ t('Phished!, vai alla home') }}">
+        <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 64 64" width="32" height="32"><path d="M20 10 H34 a12 12 0 0 1 0 24 H20" fill="none" stroke="#3df5a7" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 10 V46 a9 9 0 0 0 18 0 V42" fill="none" stroke="#ff4d6d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 46 l5 -6 l5 6" fill="none" stroke="#ff4d6d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="brand-name">Phish<b>ed!</b></span>
+      </a>
+      <nav class="nav" id="nav" aria-label="{{ t('Sezioni') }}">
+        <div class="nav-group">
+          <p class="nav-label">{{ t('Inizia') }}</p>
+          <a href="#/home" data-route="home"><span class="ni">🏠</span><span class="nt"><b>{{ t('Home') }}</b><small>{{ t('Il tuo punto di partenza') }}</small></span></a>
+          <a href="#/welcome" data-route="welcome"><span class="ni">ℹ️</span><span class="nt"><b>{{ t('Il progetto') }}</b><small>{{ t("Cos'è Phished! e come funziona") }}</small></span></a>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label">{{ t('Allenati') }}</p>
+          <a href="#/play" data-route="play"><span class="ni">🎮</span><span class="nt"><b>{{ t('Gioca') }}</b><small>{{ t('Analizza messaggi finti e decidi se sono truffe') }}</small></span></a>
+          <a href="#/links" data-route="links"><span class="ni">🔬</span><span class="nt"><b>{{ t('Link Lab') }}</b><small>{{ t('Trova il dominio vero dentro un link') }}</small></span></a>
+          <a href="#/stories" data-route="stories"><span class="ni">🎭</span><span class="nt"><b>{{ t('Storie') }}</b><small>{{ t('Scegli come reagire a un attacco') }}</small></span></a>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label">{{ t('Impara') }}</p>
+          <a href="#/academy" data-route="academy"><span class="ni">🎓</span><span class="nt"><b>{{ t('Accademia') }}</b><small>{{ t('Lezioni brevi con quiz') }}</small></span></a>
+          <a href="#/glossary" data-route="glossary"><span class="ni">📖</span><span class="nt"><b>{{ t('Glossario') }}</b><small>{{ t('Ogni termine spiegato con esempi') }}</small></span></a>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label">{{ t('Il tuo spazio') }}</p>
+          <a href="#/profile" data-route="profile"><span class="ni">🏆</span><span class="nt"><b>{{ t('Profilo') }}</b><small>{{ t('Livello, badge e codice di salvataggio') }}</small></span></a>
+        </div>
+      </nav>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <div class="lang-switch">
+      <label class="sr-only" for="lang-select">{{ t('Lingua') }}</label>
+      <select id="lang-select" title="{{ t('Cambia lingua') }}">
+        <option value="en"{{ ' selected' if lang == 'en' }}>EN</option>
+        <option value="it"{{ ' selected' if lang == 'it' }}>IT</option>
+      </select>
+    </div>
+
+    <div class="content">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="{{ t('Apri il menu') }}" aria-expanded="false" aria-controls="side">☰</button>
+        <div class="crumb"><b id="crumb-title">Home</b><small id="crumb-sub"></small></div>
+        <div class="top-actions">
+          <button class="xp-pill" id="xp-pill" type="button" title="{{ t('Il tuo livello: tocca per aprire il profilo') }}">🌱 <span id="xp-text">{{ t('Recluta') }} · 0 XP</span></button>
+          <button class="icon-btn" id="music-btn" type="button" title="{{ t('Musica') }}" aria-label="{{ t('Musica di sottofondo') }}" aria-pressed="true">🎵</button>
+          <button class="icon-btn" id="save-btn" type="button" title="{{ t('Progressi salvati: vedi il tuo codice') }}" aria-label="{{ t('Salvataggio dei progressi') }}">💾</button>
+          <button class="icon-btn" id="install-btn" type="button" hidden title="{{ t("Installa l'app") }}">⬇️</button>
+          <button class="icon-btn" id="theme-btn" type="button" title="{{ t('Cambia tema chiaro/scuro') }}" aria-label="{{ t('Cambia tema') }}">🌗</button>
+        </div>
+      </header>
+
+      <main id="view" tabindex="-1"></main>
+
+      <footer class="foot">
+        <p>{{ t('Phished! è un gioco educativo. I nomi delle aziende sono usati solo a scopo didattico e senza alcun legame con loro: messaggi, numeri e siti truffa mostrati sono inventati.') }}</p>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script>window.I18N = {{ ui|tojson }};</script>
+  <script src="{{ url_for('static', filename='js/core.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/music.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/phishy.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/play.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/learn.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/glossary.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/welcome.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
