@@ -1,0 +1,19 @@
+{
+  "name": "Phished!",
+  "short_name": "Phished!",
+  "description": "Learn to spot phishing by playing.",
+  "lang": "en",
+  "start_url": "/#/home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#12102b",
+  "theme_color": "#12102b",
+  "icons": [
+    {
+      "src": "/static/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
