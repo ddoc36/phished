@@ -7,8 +7,8 @@
   <meta name="description" content="{{ t('Impara a riconoscere il phishing giocando: simulatore di casella email, SMS, chiamate e QR code, storie a bivi, accademia e glossario.') }}">
   <meta name="theme-color" content="#12102b">
   <link rel="manifest" href="{{ url_for('manifest') }}">
-  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon.svg') }}">
+  <link rel="icon" href="{{ url_for('static', filename='app-icon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='app-icon.svg') }}">
   <link rel="preload" href="{{ url_for('static', filename='fonts/nunito-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -78,13 +78,13 @@
   <canvas id="confetti" aria-hidden="true"></canvas>
 
   <script>window.I18N = {{ ui|tojson }};</script>
-  <script src="{{ url_for('static', filename='js/core.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/music.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/phishy.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/play.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/learn.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/shared-helpers.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/lofi-music.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/phishy-mascot.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/game-play.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/linklab-stories-academy.js') }}"></script>
   <script src="{{ url_for('static', filename='js/glossary.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/welcome.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/landing-page.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/home-profile-settings.js') }}"></script>
 </body>
 </html>
